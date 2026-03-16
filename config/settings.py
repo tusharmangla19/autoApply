@@ -31,6 +31,11 @@ follow_companies = False            # True or False, Note: True or False are cas
 # Apply to external links using ATS Parsers and AI LLM Fallback
 apply_to_external_links = True      # True or False, Note: if True, bot will attempt to fill out external applications
 
+# Use the browser-use AI agent for external apply (makes ~20-40 LLM calls per form — expensive).
+# Default False = use the fast single-LLM-call batch approach instead (1 call per form page).
+# Set True only if the batch approach fails on a specific site and you need visual agent fallback.
+use_browser_use_agent = False       # True or False
+
 ## Upcoming features (In Development)
 # # Send connection requests to HR's 
 # connect_hr = True                  # True or False, Note: True or False are case-sensitive

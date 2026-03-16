@@ -28,7 +28,9 @@ from selenium.webdriver.support.ui import WebDriverWait
 from modules.helpers import find_default_profile_directory, critical_error_log, print_lg
 from selenium.common.exceptions import SessionNotCreatedException
 
-def createChromeSession(isRetry: bool = False):
+import re
+
+def createChromeSession(version_main: int = None, isRetry: bool = False):
     make_directories([file_name,failed_file_name,logs_folder_path+"/screenshots",default_resume_path,generated_resume_path+"/temp"])
     # Set up WebDriver with Chrome Profile
     options = uc.ChromeOptions() if stealth_mode else Options()
@@ -50,7 +52,10 @@ def createChromeSession(isRetry: bool = False):
         # except (FileNotFoundError, PermissionError) as e: 
         #     print_lg("(Undetected Mode) Got '{}' when using pre-installed ChromeDriver.".format(type(e).__name__)) 
             print_lg("Downloading Chrome Driver... This may take some time. Undetected mode requires download every run!")
-            driver = uc.Chrome(options=options)
+            if version_main:
+                driver = uc.Chrome(options=options, version_main=version_main)
+            else:
+                driver = uc.Chrome(options=options)
     else: driver = webdriver.Chrome(options=options) #, service=Service(executable_path="C:\\Program Files\\Google\\Chrome\\chromedriver-win64\\chromedriver.exe"))
     driver.maximize_window()
     wait = WebDriverWait(driver, 5)
@@ -61,8 +66,19 @@ try:
     options, driver, actions, wait = None, None, None, None
     options, driver, actions, wait = createChromeSession()
 except SessionNotCreatedException as e:
-    critical_error_log("Failed to create Chrome Session, retrying with guest profile", e)
-    options, driver, actions, wait = createChromeSession(True)
+    # Check if it's a version mismatch error or unreachable
+    e_str = str(e)
+    if "Current browser version is" in e_str:
+        try:
+            version = int(re.search(r"Current browser version is (\d+)\.", e_str).group(1))
+            print_lg(f"Detected Chrome version mismatch. Retrying with version_main={version}...")
+            options, driver, actions, wait = createChromeSession(version_main=version)
+        except Exception as retry_e:
+            critical_error_log("Failed to retry with detected version, attempting guest profile", retry_e)
+            options, driver, actions, wait = createChromeSession(isRetry=True)
+    else:
+        critical_error_log("Failed to create Chrome Session, retrying with guest profile", e)
+        options, driver, actions, wait = createChromeSession(isRetry=True)
 except Exception as e:
     msg = 'Seems like Google Chrome is out dated. Update browser and try again! \n\n\nIf issue persists, try Safe Mode. Set, safe_mode = True in config.py \n\nPlease check GitHub discussions/support for solutions https://github.com/GodsScion/Auto_job_applier_linkedIn \n                                   OR \nReach out in discord ( https://discord.gg/fFp7uUzWCY )'
     if isinstance(e,TimeoutError): msg = "Couldn't download Chrome-driver. Set stealth_mode = False in config!"

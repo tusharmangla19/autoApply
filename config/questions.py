@@ -163,8 +163,8 @@ TECHNICAL SKILLS:
 - Cloud: Vercel, Railway, Firebase, Basic AWS
 
 EDUCATION:
-- Master of Computer Applications (MCA) | Vivekananda Institute of Professional Studies, Delhi | 2023–2025
-- Bachelor in Computer Applications (BCA) | J.C Bose University of Science & Technology, YMCA | 2020–2023
+- Master of Computer Applications (MCA) | Computer Science | Vivekananda Institute of Professional Studies, Delhi | 2023–2025 | CGPA: 9.0
+- Bachelor in Computer Applications (BCA) | Computer Science | J.C Bose University of Science & Technology, YMCA | 2020–2023 | CGPA: 8.3
 
 SALARY: Current CTC: 6 LPA | Expected: 8 LPA | Notice Period: Immediate Joiner
 """

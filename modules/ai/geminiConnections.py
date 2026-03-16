@@ -1,10 +1,12 @@
 from google import genai
+from google.genai import types as genai_types
 from config.secrets import llm_model, llm_api_key
 from config.settings import showAiErrorAlerts
 from modules.helpers import print_lg, critical_error_log, convert_to_json
 from modules.ai.prompts import *
 from pyautogui import confirm
-from typing import Literal
+from typing import Literal, Optional
+
 
 def gemini_create_client():
     """
@@ -120,3 +122,55 @@ def gemini_answer_question(
     except Exception as e:
         critical_error_log("Error occurred while answering question with Gemini!", e)
         return {"error": str(e)}
+
+
+def gemini_form_fill(client, prompt: str) -> list[dict] | dict:
+    """
+    Calls Gemini with a structured JSON schema to fill a job application form.
+    Uses native response_mime_type='application/json' + response_schema to guarantee
+    valid JSON output — no markdown fences, no regex parsing needed.
+
+    Returns a list of {selector, value} action dicts on success,
+    or {"error": str} on failure.
+    """
+    if not client:
+        return {"error": "Gemini client is not available!"}
+
+    # Define the schema inline using genai_types
+    # Each action is: {selector: CSS selector string, value: what to fill/click}
+    action_schema = genai_types.Schema(
+        type=genai_types.Type.ARRAY,
+        items=genai_types.Schema(
+            type=genai_types.Type.OBJECT,
+            properties={
+                "selector": genai_types.Schema(type=genai_types.Type.STRING),
+                "value":    genai_types.Schema(type=genai_types.Type.STRING),
+            },
+            required=["selector", "value"],
+        )
+    )
+
+    try:
+        print_lg("Calling Gemini API with structured JSON schema for form filling...")
+        response = client.models.generate_content(
+            model=llm_model,
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=action_schema,
+            ),
+        )
+
+        if not response or not response.text:
+            return {"error": "Empty response from Gemini structured-output call"}
+
+        import json
+        actions = json.loads(response.text)
+        print_lg(f"Gemini returned {len(actions)} form actions (structured output).")
+        return actions
+
+    except Exception as e:
+        critical_error_log("Error in gemini_form_fill structured output!", e)
+        # Fall back to raw text completion so the caller can try regex parsing
+        return {"error": str(e)}
+
